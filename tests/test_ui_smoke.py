@@ -18,8 +18,10 @@ from pos.ui.screens.sale_screen import SaleScreen  # noqa: E402
 
 @pytest.fixture
 def ui_container(tmp_path):
-    """Contenedor con base temporal para UI."""
-    return AppContainer(tmp_path / "ui_test.db")
+    """Contenedor con base temporal y datos de ejemplo para UI."""
+    container = AppContainer(tmp_path / "ui_test.db")
+    container.ensure_seed()
+    return container
 
 
 def test_sale_screen_mounts(qtbot, ui_container):
