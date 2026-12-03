@@ -1,0 +1,33 @@
+name: NEXO POS - Windows
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test-and-build:
+    runs-on: windows-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Ejecutar pruebas
+        run: python -m pytest -q
+      - name: Compilar ejecutable
+        run: pyinstaller --noconfirm --clean --windowed --name NEXO-POS main.py
+      - name: Publicar artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: NEXO-POS-Windows
+          path: dist/NEXO-POS/
+          if-no-files-found: error
+          retention-days: 30

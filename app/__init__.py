@@ -1,0 +1,1 @@
+"""NEXO POS application package."""
