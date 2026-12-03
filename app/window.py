@@ -39,7 +39,7 @@ class MainWindow(QMainWindow):
             btn=QPushButton(title); btn.setMinimumHeight(46); btn.clicked.connect(lambda checked=False,i=index:self.stack.setCurrentIndex(i)); side.addWidget(btn)
         side.addStretch()
         foot=QLabel("OPERACIÓN LOCAL\nBase de datos en este equipo"); foot.setStyleSheet("color:#64748B;padding:12px;"); side.addWidget(foot)
-        layout.addWidget(side)
+        layout.addLayout(side)
         self.dashboard = self._dashboard_page()
         self.pos = self._pos_page()
         self.products = self._products_page()
