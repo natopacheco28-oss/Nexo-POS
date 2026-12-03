@@ -1,31 +1,52 @@
-from app.database import Database
-import pytest
+"""Pruebas de la base de datos, migraciones y respaldos."""
 
-def test_sale_updates_stock_and_change(tmp_path):
- db=Database(tmp_path/'test.db')
- with db.connect() as c:
-  c.execute("INSERT INTO products(sku,name,cost,price,stock,created_at) VALUES('T1','Test',5,10,4,'2026-01-01')")
-  pid=c.execute("SELECT id FROM products WHERE sku='T1'").fetchone()[0]
- r=db.checkout([{'id':pid,'name':'Test','price':10,'quantity':2}],'Efectivo',25)
- assert r['total']==20 and r['change']==5
- assert db.scalar('SELECT stock FROM products WHERE id=?',(pid,))==2
+from pos.data.database import Database
+from pos.data.migrations import current_version
 
-def test_sale_failure_is_atomic(tmp_path):
- db=Database(tmp_path/'test.db')
- with db.connect() as c:
-  c.execute("INSERT INTO products(sku,name,cost,price,stock,created_at) VALUES('T2','Test',5,10,1,'2026-01-01')")
-  pid=c.execute("SELECT id FROM products WHERE sku='T2'").fetchone()[0]
- with pytest.raises(ValueError):db.checkout([{'id':pid,'name':'Test','price':10,'quantity':2}],'Tarjeta',10)
- assert db.scalar('SELECT COUNT(*) FROM sales')==0
- assert db.scalar('SELECT stock FROM products WHERE id=?',(pid,))==1
 
-def test_purchase_and_cash(tmp_path):
- db=Database(tmp_path/'test.db')
- with db.connect() as c:
-  c.execute("INSERT INTO products(sku,name,cost,price,stock,created_at) VALUES('T3','Test',5,10,1,'2026-01-01')")
-  pid=c.execute("SELECT id FROM products WHERE sku='T3'").fetchone()[0]
- db.purchase(None,'OC1',pid,5,6)
- assert db.scalar('SELECT stock FROM products WHERE id=?',(pid,))==6
- db.open_cash(100);db.cash_move('Entrada',50,'Cambio')
- expected,diff=db.close_cash(150)
- assert expected==150 and diff==0
+def test_schema_version_applied(tmp_path):
+    db = Database(tmp_path / "test.db")
+    applied = db.init_schema()
+    assert 1 in applied
+    with db.connect() as conn:
+        assert current_version(conn) == 2
+
+
+def test_wal_mode(tmp_path):
+    db = Database(tmp_path / "test.db")
+    with db.connect() as conn:
+        mode = conn.execute("PRAGMA journal_mode").fetchone()[0]
+        assert mode.lower() == "wal"
+
+
+def test_foreign_keys_on(tmp_path):
+    db = Database(tmp_path / "test.db")
+    with db.connect() as conn:
+        fk = conn.execute("PRAGMA foreign_keys").fetchone()[0]
+        assert fk == 1
+
+
+def test_backup_creates_file(tmp_path):
+    db = Database(tmp_path / "test.db")
+    db.init_schema()
+    backup = db.backup()
+    assert backup.exists()
+
+
+def test_rotate_backups(tmp_path):
+    db = Database(tmp_path / "test.db")
+    db.init_schema()
+    for _ in range(35):
+        db.backup(max_backups=30)
+    backups = list((tmp_path / "backups").glob("nexopos_*.db"))
+    assert len(backups) <= 30
+
+
+def test_seed_creates_products(container):
+    products = container.catalog.list_products()
+    assert len(products) > 0
+
+
+def test_seed_creates_categories(container):
+    cats = container.catalog.list_categories()
+    assert len(cats) >= 3

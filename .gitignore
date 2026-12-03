@@ -1,10 +1,40 @@
-.venv/
+# Python
 __pycache__/
 *.py[cod]
+*$py.class
+*.so
+
+# Virtualenv
+.venv/
+venv/
+env/
+
+# Pruebas y cobertura
 .pytest_cache/
-*.db
-*.sqlite3
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.ruff_cache/
+
+# Build PyInstaller
 build/
 dist/
-*.spec
+*.spec.bak
+
+# Datos locales y respaldos (no se suben)
+*.db
+*.sqlite3
+*.sqlite
+backups/
+logs/
+
+# Environment
 .env
+.env.*
+
+# IDE
+.vscode/
+.idea/
+*.swp
+.DS_Store
