@@ -1,6 +1,8 @@
-"""Interfaz principal clara de NEXO POS."""
+"""Interfaz principal clara de Punto8 Sistema POS."""
 from decimal import Decimal
+from pathlib import Path
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (QMainWindow, QWidget, QHBoxLayout, QVBoxLayout, QLabel,
     QPushButton, QFrame, QLineEdit, QGridLayout, QScrollArea, QTableWidget,
     QTableWidgetItem, QMessageBox, QComboBox, QStackedWidget, QHeaderView, QInputDialog)
@@ -9,22 +11,22 @@ from .database import SessionLocal, Product, Sale, SaleItem
 STYLE = """
 QMainWindow, QWidget { background:#F5F7FB; color:#172033; font-family:'Inter','Segoe UI'; font-size:14px; }
 QFrame#Sidebar { background:#FFFFFF; border-right:1px solid #E2E8F0; }
-QLabel#Brand { color:#2563EB; font-size:24px; font-weight:800; padding:18px; }
+QLabel#Brand { color:#172033; font-size:17px; font-weight:800; padding:8px; }
 QLabel#PageTitle { font-size:25px; font-weight:750; color:#172033; }
 QFrame#Panel, QFrame#ProductCard { background:#FFFFFF; border:1px solid #E2E8F0; border-radius:12px; }
 QPushButton { background:#FFFFFF; border:1px solid #E2E8F0; border-radius:8px; padding:10px 14px; color:#263449; font-weight:600; }
-QPushButton:hover { background:#EFF6FF; border-color:#93C5FD; }
-QPushButton#Primary { background:#2563EB; color:white; border:0; padding:13px 18px; }
-QPushButton#Primary:hover { background:#1D4ED8; }
+QPushButton:hover { background:#FFF7ED; border-color:#E9B35B; }
+QPushButton#Primary { background:#172033; color:white; border:0; padding:13px 18px; }
+QPushButton#Primary:hover { background:#263449; }
 QLineEdit, QComboBox { background:white; border:1px solid #CBD5E1; border-radius:8px; padding:10px; min-height:20px; }
-QTableWidget { background:white; border:0; gridline-color:#F1F5F9; selection-background-color:#DBEAFE; selection-color:#172033; }
+QTableWidget { background:white; border:0; gridline-color:#F1F5F9; selection-background-color:#FDECCB; selection-color:#172033; }
 QHeaderView::section { background:#F8FAFC; border:0; padding:10px; color:#64748B; font-weight:700; }
 """
 
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("NEXO POS | Punto de venta")
+        self.setWindowTitle("Punto8 | Sistema POS")
         self.resize(1440, 900)
         self.setMinimumSize(1100, 700)
         self.cart: dict[int, dict] = {}
@@ -33,12 +35,20 @@ class MainWindow(QMainWindow):
         layout = QHBoxLayout(root); layout.setContentsMargins(0,0,0,0); layout.setSpacing(0)
         sidebar = QFrame(); sidebar.setObjectName("Sidebar"); sidebar.setFixedWidth(220)
         side = QVBoxLayout(sidebar); side.setContentsMargins(12,12,12,18)
-        brand = QLabel("◈ NEXO POS"); brand.setObjectName("Brand"); side.addWidget(brand)
+        logo = QLabel(); logo.setAlignment(Qt.AlignCenter)
+        logo_path = Path(__file__).resolve().parent.parent / "assets" / "punto8-logo.webp"
+        pixmap = QPixmap(str(logo_path))
+        if not pixmap.isNull():
+            logo.setPixmap(pixmap.scaledToWidth(190, Qt.SmoothTransformation))
+        else:
+            logo.setText("Punto8")
+            logo.setObjectName("Brand")
+        side.addWidget(logo)
         self.stack = QStackedWidget()
         for title, index in [("▦  Resumen",0),("🛒  Punto de venta",1),("▣  Productos",2)]:
             btn=QPushButton(title); btn.setMinimumHeight(46); btn.clicked.connect(lambda checked=False,i=index:self.stack.setCurrentIndex(i)); side.addWidget(btn)
         side.addStretch()
-        foot=QLabel("OPERACIÓN LOCAL\nBase de datos en este equipo"); foot.setStyleSheet("color:#64748B;padding:12px;"); side.addWidget(foot)
+        foot=QLabel("SISTEMA POS\nOperación local y segura"); foot.setStyleSheet("color:#64748B;padding:12px;"); side.addWidget(foot)
         layout.addLayout(side)
         self.dashboard = self._dashboard_page()
         self.pos = self._pos_page()
@@ -78,7 +88,7 @@ class MainWindow(QMainWindow):
         pv.addWidget(QLabel("VENTA ACTUAL"))
         self.cart_table=QTableWidget(0,4); self.cart_table.setHorizontalHeaderLabels(["Producto","Cant.","Precio",""]); self.cart_table.horizontalHeader().setSectionResizeMode(0,QHeaderView.Stretch); self.cart_table.horizontalHeader().setSectionResizeMode(1,QHeaderView.ResizeToContents); self.cart_table.horizontalHeader().setSectionResizeMode(2,QHeaderView.ResizeToContents); self.cart_table.horizontalHeader().setSectionResizeMode(3,QHeaderView.ResizeToContents); self.cart_table.verticalHeader().setVisible(False)
         pv.addWidget(self.cart_table,1)
-        self.total_label=QLabel("Total: $0.00 MXN"); self.total_label.setStyleSheet("font-size:25px;font-weight:800;color:#1D4ED8;padding:12px;"); pv.addWidget(self.total_label)
+        self.total_label=QLabel("Total: $0.00 MXN"); self.total_label.setStyleSheet("font-size:25px;font-weight:800;color:#B7791F;padding:12px;"); pv.addWidget(self.total_label)
         self.payment=QComboBox(); self.payment.addItems(["Efectivo","Tarjeta","Transferencia"]); pv.addWidget(self.payment)
         charge=QPushButton("COBRAR  (F10)"); charge.setObjectName("Primary"); charge.clicked.connect(self.checkout); pv.addWidget(charge)
         clear=QPushButton("Vaciar venta"); clear.clicked.connect(self.clear_cart); pv.addWidget(clear)
@@ -96,7 +106,7 @@ class MainWindow(QMainWindow):
             rows=[(p.id,p.name,p.sku,str(p.price),p.stock) for p in products if term in p.name.lower() or term in p.sku.lower()]
         for i,(pid,name,sku,price,stock) in enumerate(rows):
             card=QFrame(); card.setObjectName("ProductCard"); v=QVBoxLayout(card)
-            symbol=QLabel("▦"); symbol.setAlignment(Qt.AlignCenter); symbol.setStyleSheet("font-size:34px;color:#2563EB;background:#EFF6FF;border-radius:8px;padding:14px;"); v.addWidget(symbol)
+            symbol=QLabel("▦"); symbol.setAlignment(Qt.AlignCenter); symbol.setStyleSheet("font-size:34px;color:#B7791F;background:#FFF7ED;border-radius:8px;padding:14px;"); v.addWidget(symbol)
             n=QLabel(name); n.setWordWrap(True); n.setStyleSheet("font-weight:700"); v.addWidget(n)
             v.addWidget(QLabel(f"SKU: {sku}")); v.addWidget(QLabel(f"$ {Decimal(price):,.2f} MXN"))
             stock_label=QLabel(f"{stock} disponibles"); stock_label.setStyleSheet("color:#16A34A" if stock>0 else "color:#DC2626"); v.addWidget(stock_label)
@@ -117,7 +127,7 @@ class MainWindow(QMainWindow):
         self.cart_table.setRowCount(len(self.cart))
         total=Decimal("0")
         for row,(pid,item) in enumerate(self.cart.items()):
-            amount=item["price"]*item["quantity"]; total+=amount
+            total+=item["price"]*item["quantity"]
             self.cart_table.setItem(row,0,QTableWidgetItem(item["name"]))
             self.cart_table.setItem(row,1,QTableWidgetItem(str(item["quantity"])))
             self.cart_table.setItem(row,2,QTableWidgetItem(f"$ {item['price']:.2f}"))

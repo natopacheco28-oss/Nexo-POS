@@ -1,4 +1,4 @@
-name: NEXO POS - Windows
+name: Punto8 - Windows
 on:
   push:
     branches: [ main ]
@@ -23,11 +23,11 @@ jobs:
       - name: Ejecutar pruebas
         run: python -m pytest -q
       - name: Compilar ejecutable
-        run: pyinstaller --noconfirm --clean --windowed --name NEXO-POS main.py
+        run: pyinstaller --noconfirm --clean --windowed --name Punto8 --add-data "assets/punto8-logo.webp;assets" main.py
       - name: Publicar artefacto
         uses: actions/upload-artifact@v4
         with:
-          name: NEXO-POS-Windows
-          path: dist/NEXO-POS/
+          name: Punto8-Windows
+          path: dist/Punto8/
           if-no-files-found: error
           retention-days: 30

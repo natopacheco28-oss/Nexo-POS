@@ -1,4 +1,4 @@
-"""Persistencia local SQLite para NEXO POS."""
+"""Persistencia local SQLite para Punto8 Sistema POS."""
 from pathlib import Path
 import os
 from sqlalchemy import create_engine, String, Integer, Numeric, ForeignKey, DateTime, func
@@ -6,11 +6,11 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker,
 
 def data_directory() -> Path:
     root = Path(os.environ.get("LOCALAPPDATA", Path.home() / ".local" / "share"))
-    path = root / "NexoPOS"
+    path = root / "Punto8"
     path.mkdir(parents=True, exist_ok=True)
     return path
 
-DATABASE_PATH = data_directory() / "nexo_pos.db"
+DATABASE_PATH = data_directory() / "punto8.db"
 engine = create_engine(f"sqlite:///{DATABASE_PATH.as_posix()}", connect_args={"check_same_thread": False})
 SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
 

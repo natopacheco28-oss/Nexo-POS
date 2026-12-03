@@ -1,5 +1,7 @@
-"""Punto de entrada de NEXO POS."""
+"""Punto de entrada de Punto8 Sistema POS."""
 import sys
+from pathlib import Path
+from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication
 from app.window import MainWindow
 from app.database import initialize_database
@@ -7,8 +9,9 @@ from app.database import initialize_database
 def main() -> int:
     initialize_database()
     app = QApplication(sys.argv)
-    app.setApplicationName("NEXO POS")
-    app.setOrganizationName("NEXO")
+    app.setApplicationName("Punto8")
+    app.setOrganizationName("Punto8")
+    app.setWindowIcon(QIcon(str(Path(__file__).resolve().parent / "assets" / "punto8-logo.webp")))
     app.setStyle("Fusion")
     window = MainWindow()
     window.show()
