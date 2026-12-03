@@ -33,6 +33,7 @@ jobs:
       - name: Empaquetar en .zip
         shell: powershell
         run: |
+          if (-not (Test-Path "dist/NexoPOS")) { throw "Carpeta dist/NexoPOS no encontrada" }
           Compress-Archive -Path "dist/NexoPOS/*" -DestinationPath "dist/NexoPOS.zip" -Force
 
       - name: Instalador con Inno Setup (si disponible)
