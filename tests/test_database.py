@@ -1,20 +1,31 @@
-from app.database import Base, Product, Sale, SaleItem
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
+from app.database import Database
+import pytest
 
-def test_product_and_sale_persistence():
-    engine=create_engine("sqlite://")
-    Base.metadata.create_all(engine)
-    Session=sessionmaker(bind=engine)
-    with Session.begin() as session:
-        product=Product(sku="T-001",name="Producto de prueba",category="General",price=25,stock=5)
-        session.add(product)
-        session.flush()
-        sale=Sale(total=50,payment_method="Efectivo")
-        sale.items.append(SaleItem(product_id=product.id,product_name=product.name,quantity=2,unit_price=25))
-        product.stock-=2
-        session.add(sale)
-    with Session() as session:
-        assert session.query(Product).one().stock==3
-        assert session.query(Sale).one().total==50
-        assert len(session.query(SaleItem).all())==1
+def test_sale_updates_stock_and_change(tmp_path):
+ db=Database(tmp_path/'test.db')
+ with db.connect() as c:
+  c.execute("INSERT INTO products(sku,name,cost,price,stock,created_at) VALUES('T1','Test',5,10,4,'2026-01-01')")
+  pid=c.execute("SELECT id FROM products WHERE sku='T1'").fetchone()[0]
+ r=db.checkout([{'id':pid,'name':'Test','price':10,'quantity':2}],'Efectivo',25)
+ assert r['total']==20 and r['change']==5
+ assert db.scalar('SELECT stock FROM products WHERE id=?',(pid,))==2
+
+def test_sale_failure_is_atomic(tmp_path):
+ db=Database(tmp_path/'test.db')
+ with db.connect() as c:
+  c.execute("INSERT INTO products(sku,name,cost,price,stock,created_at) VALUES('T2','Test',5,10,1,'2026-01-01')")
+  pid=c.execute("SELECT id FROM products WHERE sku='T2'").fetchone()[0]
+ with pytest.raises(ValueError):db.checkout([{'id':pid,'name':'Test','price':10,'quantity':2}],'Tarjeta',10)
+ assert db.scalar('SELECT COUNT(*) FROM sales')==0
+ assert db.scalar('SELECT stock FROM products WHERE id=?',(pid,))==1
+
+def test_purchase_and_cash(tmp_path):
+ db=Database(tmp_path/'test.db')
+ with db.connect() as c:
+  c.execute("INSERT INTO products(sku,name,cost,price,stock,created_at) VALUES('T3','Test',5,10,1,'2026-01-01')")
+  pid=c.execute("SELECT id FROM products WHERE sku='T3'").fetchone()[0]
+ db.purchase(None,'OC1',pid,5,6)
+ assert db.scalar('SELECT stock FROM products WHERE id=?',(pid,))==6
+ db.open_cash(100);db.cash_move('Entrada',50,'Cambio')
+ expected,diff=db.close_cash(150)
+ assert expected==150 and diff==0
