@@ -109,7 +109,8 @@ class ProductGridView(QScrollArea):
 
         # Asegura tener suficientes cards en el pool
         while len(self._pool) < needed:
-            card = ProductCard(Product(sku="", name="", price_cents=0))
+            placeholder = Product(sku="-", name="-", price_cents=0)
+            card = ProductCard(placeholder)
             card.clicked.connect(lambda checked=False, c=card: self._on_card_clicked(c))
             card.double_clicked.connect(lambda checked=False, c=card: self._on_card_doubled(c))
             self._pool.append(card)
